@@ -11,6 +11,7 @@
     "test": "node tests/test-runner.js",
     "test:api": "node tests/test-api-simple.js",
     "test:multi-device": "node tests/test-multi-device.js",
+    "test:security": "node tests/test-token-security.js",
     "test:db": "node tests/test-db-connection.js",
     "test:all": "node tests/test-runner.js",
     "check-env": "node check-env.js",

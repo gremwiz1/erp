@@ -4,15 +4,17 @@ const rateLimit = require('express-rate-limit');
 const { body, validationResult } = require('express-validator');
 const crypto = require('crypto');
 const { executeQuery } = require('../config/database');
-const { 
-  generateTokenPair, 
-  verifyRefreshToken, 
-  getRefreshToken, 
+const {
+  generateTokenPair,
+  verifyRefreshToken,
+  getRefreshToken,
   revokeRefreshToken,
   revokeAllUserTokens,
   revokeDeviceTokens,
+  revokeDeviceAccessTokens,
   blacklistToken,
-  cleanExpiredTokens
+  cleanExpiredTokens,
+  cleanExpiredActiveTokens
 } = require('../utils/jwt');
 const { authenticateToken } = require('../middleware/auth');
 
@@ -179,6 +181,7 @@ router.post('/signin', authLimiter, validateSignin, validateInput, async (req, r
 
     // Периодическая очистка истекших токенов
     await cleanExpiredTokens();
+    await cleanExpiredActiveTokens();
 
     res.json({
       message: 'Login successful',
@@ -267,6 +270,11 @@ router.get('/logout', authenticateToken, async (req, res) => {
       await blacklistToken(token, userId);
     }
 
+    // Отзыв всех access токенов для этого устройства
+    if (deviceId) {
+      await revokeDeviceAccessTokens(userId, deviceId);
+    }
+
     // Отзыв refresh токенов только для этого устройства
     if (deviceId) {
       await revokeDeviceTokens(userId, deviceId);
@@ -274,7 +282,7 @@ router.get('/logout', authenticateToken, async (req, res) => {
 
     res.json({
       message: 'Logout successful',
-      details: 'Device tokens have been revoked'
+      details: 'All device tokens have been revoked'
     });
 
   } catch (error) {

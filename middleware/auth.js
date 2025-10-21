@@ -1,4 +1,4 @@
-const { verifyAccessToken, isTokenBlacklisted } = require('../utils/jwt');
+const { verifyAccessToken, isTokenBlacklisted, removeActiveAccessToken } = require('../utils/jwt');
 
 // JWT Middleware аутентификации
 const authenticateToken = async (req, res, next) => {
@@ -24,6 +24,9 @@ const authenticateToken = async (req, res, next) => {
 
     // Проверка токена
     const decoded = verifyAccessToken(token);
+    
+    // Удаляем токен из активных (он уже использован)
+    await removeActiveAccessToken(token);
     
     // Добавление информации о пользователе в запрос
     req.user = {

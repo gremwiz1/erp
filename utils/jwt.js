@@ -202,14 +202,81 @@ const cleanExpiredTokens = async () => {
   }
 };
 
+// Сохранение активного access токена
+const saveActiveAccessToken = async (token, userId, deviceId) => {
+  try {
+    // Декодируем токен для получения времени истечения
+    const decoded = jwt.decode(token);
+    const expiresAt = new Date(decoded.exp * 1000);
+
+    await executeQuery(
+      `INSERT INTO active_access_tokens (token, user_id, device_id, expires_at) VALUES (?, ?, ?, ?)`,
+      [token, userId, deviceId, expiresAt]
+    );
+  } catch (error) {
+    console.error('Error saving active access token:', error);
+    throw error;
+  }
+};
+
+// Удаление активного access токена
+const removeActiveAccessToken = async (token) => {
+  try {
+    await executeQuery(
+      `DELETE FROM active_access_tokens WHERE token = ?`,
+      [token]
+    );
+  } catch (error) {
+    console.error('Error removing active access token:', error);
+    throw error;
+  }
+};
+
+// Отзыв всех активных access токенов для устройства
+const revokeDeviceAccessTokens = async (userId, deviceId) => {
+  try {
+    // Получаем все активные токены для устройства
+    const tokens = await executeQuery(
+      `SELECT token FROM active_access_tokens WHERE user_id = ? AND device_id = ?`,
+      [userId, deviceId]
+    );
+
+    // Добавляем их в черный список
+    for (const tokenRow of tokens) {
+      await blacklistToken(tokenRow.token, userId);
+    }
+
+    // Удаляем из таблицы активных токенов
+    await executeQuery(
+      `DELETE FROM active_access_tokens WHERE user_id = ? AND device_id = ?`,
+      [userId, deviceId]
+    );
+  } catch (error) {
+    console.error('Error revoking device access tokens:', error);
+    throw error;
+  }
+};
+
+// Очистка истекших активных токенов
+const cleanExpiredActiveTokens = async () => {
+  try {
+    await executeQuery(
+      `DELETE FROM active_access_tokens WHERE expires_at < NOW()`
+    );
+  } catch (error) {
+    console.error('Error cleaning expired active tokens:', error);
+  }
+};
+
 // Генерация пары токенов
 const generateTokenPair = async (userId, deviceId = null) => {
   try {
     const accessToken = generateAccessToken(userId, deviceId);
     const { token: refreshToken, tokenId } = generateRefreshToken(userId, deviceId);
-    
+
     await saveRefreshToken(userId, refreshToken, tokenId, deviceId);
-    
+    await saveActiveAccessToken(accessToken, userId, deviceId);
+
     return {
       accessToken,
       refreshToken,
@@ -234,5 +301,9 @@ module.exports = {
   blacklistToken,
   isTokenBlacklisted,
   cleanExpiredTokens,
-  generateTokenPair
+  generateTokenPair,
+  saveActiveAccessToken,
+  removeActiveAccessToken,
+  revokeDeviceAccessTokens,
+  cleanExpiredActiveTokens
 };

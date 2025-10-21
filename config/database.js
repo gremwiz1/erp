@@ -89,6 +89,21 @@ const createTables = async (connection) => {
       )
     `);
 
+    // Таблица активных access токенов
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS active_access_tokens (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        token VARCHAR(500) NOT NULL,
+        user_id VARCHAR(255) NOT NULL,
+        device_id VARCHAR(255),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_at TIMESTAMP NOT NULL,
+        INDEX idx_token (token),
+        INDEX idx_user_device (user_id, device_id),
+        INDEX idx_expires_at (expires_at)
+      )
+    `);
+
     // Таблица файлов
     await connection.query(`
       CREATE TABLE IF NOT EXISTS files (

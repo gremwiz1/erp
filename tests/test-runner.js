@@ -14,6 +14,11 @@ const tests = [
     description: 'Тестирование поддержки нескольких устройств'
   },
   {
+    name: 'Тесты безопасности токенов',
+    file: 'test-token-security.js',
+    description: 'Тестирование безопасности и блокировки токенов'
+  },
+  {
     name: 'Тесты базы данных',
     file: 'test-db-connection.js',
     description: 'Тестирование подключения к базе данных'
